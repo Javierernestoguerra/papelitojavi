@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Papelito — Juego de equipos (Web/PWA)</title>
+  <style>
+    :root{
+      --bg:#0f172a;--bg2:#0b1120;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;
+      --acc:#22d3ee;--acc2:#a78bfa;--danger:#ef4444;--ok:#22c55e;--warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+      background:linear-gradient(120deg,#0b1223,#0f172a 35%,#111827);color:var(--text)}
+    header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(15,23,42,.95),rgba(15,23,42,.78));
+      backdrop-filter:blur(6px);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;
+      border-bottom:1px solid rgba(255,255,255,.06)}
+    h1{font-size:1.1rem;margin:0}
+    .tag{font-size:.78rem;color:var(--muted)}
+    .wrap{max-width:950px;margin:0 auto;padding:16px;padding-bottom:88px}
+    .card{background:rgba(17,24,39,.82);backdrop-filter:saturate(140%) blur(6px);border:1px solid rgba(255,255,255,.06);
+      border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);margin:14px 0}
+    .grid{display:grid;gap:10px}
+    .grid-2{grid-template-columns:1fr}
+    @media(min-width:680px){.grid-2{grid-template-columns:1fr 1fr}}
+    label{display:block;margin-bottom:4px;color:var(--muted);font-size:.9rem}
+    input,select{width:100%;padding:12px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);
+      background:var(--bg2);color:var(--text);font-size:16px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{appearance:none;border:none;border-radius:14px;padding:12px 14px;color:#0b1120;background:var(--acc);
+      font-weight:700;cursor:pointer;touch-action:manipulation}
+    .btn.secondary{background:var(--acc2);color:#0b1120}
+    .btn.ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.12)}
+    .btn.danger{background:var(--danger);color:white}
+    .btn.ok{background:var(--ok);color:#062}
+    .btn.warn{background:var(--warn);color:#111}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);font-size:.85rem;color:var(--muted)}
+    .team{padding:8px 10px;border-radius:12px;background:var(--bg2);border:1px dashed rgba(255,255,255,.12)}
+    .team h3{margin:0 0 4px 0}
+    .list{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{background:var(--bg2);border:1px solid rgba(255,255,255,.1);padding:6px 10px;border-radius:999px}
+    .muted{color:var(--muted)}
+    .center{text-align:center}
+    .timer{font-variant-numeric:tabular-nums;font-size:3.2rem;font-weight:900;line-height:1}
+    @media(min-width:680px){.timer{font-size:4rem}}
+    .word{font-size:2rem;font-weight:800;letter-spacing:.5px;word-break:break-word}
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{border-bottom:1px solid rgba(255,255,255,.08);padding:10px}
+    .right{text-align:right}
+    .hidden{display:none}
+    .controls{position:fixed;left:0;right:0;bottom:0;z-index:10;background:linear-gradient(180deg,rgba(17,24,39,.7),rgba(17,24,39,.95));
+      backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:10px}
+    .controls .row{justify-content:center}
+    .pw-wrap{display:flex;gap:8px;align-items:center}
+    .pw-wrap input{flex:1}
+    .toggle-eye{min-width:44px}
+    .stats-note{margin-top:10px;font-size:.95rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>📝 Papelito <span class="tag">· Web/PWA responsive</span></h1>
+      <div class="muted">3 rondas con mismas palabras · Guarda partida</div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="btnInstall" style="display:none">Instalar</button>
+      <button class="btn ghost" id="btnExport">Exportar</button>
+      <button class="btn ghost" id="btnReset">Reiniciar</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- SETUP -->
+    <section id="viewSetup" class="card">
+      <h2>1) Configuración</h2>
+      <div class="grid grid-2">
+        <div>
+          <label>Nombre del Equipo A</label>
+          <input id="teamAName" value="Jaguar A" />
+        </div>
+        <div>
+          <label>Nombre del Equipo B</label>
+          <input id="teamBName" value="Jaguar B" />
+        </div>
+        <div>
+          <label>Segundos por turno</label>
+          <input id="turnSeconds" type="number" min="15" max="180" value="60" />
+        </div>
+        <div>
+          <label>Papelitos por jugador</label>
+          <input id="paperPerPlayer" type="number" min="1" max="10" value="3" />
+        </div>
+      </div>
+      <div class="divider"></div>
+      <h3>Jugadores</h3>
+      <div class="row">
+        <input id="playerName" placeholder="Nombre del jugador" />
+        <select id="playerTeam">
+          <option value="0">Equipo A</option>
+          <option value="1">Equipo B</option>
+        </select>
+        <button class="btn" id="btnAddPlayer">Añadir</button>
+      </div>
+      <div class="grid grid-2" style="margin-top:12px">
+        <div class="team">
+          <h3 id="labelTeamA">Equipo A</h3>
+          <div id="listA" class="list"></div>
+        </div>
+        <div class="team">
+          <h3 id="labelTeamB">Equipo B</h3>
+          <div id="listB" class="list"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <span class="muted">Tip: alterna jugadores A-B-A-B.</span>
+        <button class="btn secondary" id="toWords">Continuar: escribir palabras →</button>
+      </div>
+    </section>
+
+    <!-- WORDS -->
+    <section id="viewWords" class="card hidden">
+      <h2>2) Palabras por jugador (ocultas tipo contraseña)</h2>
+      <div id="wordsContainer"></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <span class="muted" id="wordsHint"></span>
+        <div class="row">
+          <button class="btn ghost" id="btnShuffleSuggest">Sugerir ideas</button>
+          <button class="btn secondary" id="toGame">Empezar partida →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="viewGame" class="card hidden">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <div>
+          <div class="pill">Ronda <b id="round">1</b>/3</div>
+          <div class="muted">Turno de: <b id="turnTeam">Equipo A</b> · Jugador: <b id="turnPlayer">—</b></div>
+        </div>
+        <div class="row">
+          <div class="pill">Restantes: <span id="remaining">0</span></div>
+          <div class="pill">Marcador — <span id="scoreA">0</span> : <span id="scoreB">0</span></div>
+        </div>
+      </div>
+      <div class="center" style="margin-top:8px">
+        <div class="timer" id="timer">60</div>
+        <div class="word" id="currentWord" aria-live="polite">Pulsa “Iniciar”</div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="viewSummary" class="card hidden">
+      <h2>Resultado final</h2>
+      <table class="table">
+        <thead><tr><th>Equipo</th><th class="right">Puntos</th></tr></thead>
+        <tbody>
+          <tr><td id="sumTeamA">Equipo A</td><td class="right" id="sumScoreA">0</td></tr>
+          <tr><td id="sumTeamB">Equipo B</td><td class="right" id="sumScoreB">0</td></tr>
+        </tbody>
+      </table>
+      <div id="summaryExtra" class="stats-note"></div>
+      <div id="history" class="muted" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="btn ghost" id="btnPlayAgain">Revancha (mismos jugadores)</button>
+        <button class="btn" id="btnNewGame">Nueva partida</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- STICKY CONTROLS (móvil) -->
+  <div class="controls">
+    <div class="row">
+      <button class="btn" id="btnStartTurn">▶ Iniciar</button>
+      <button class="btn ok" id="btnGuessed" disabled>✅ Adivinada</button>
+      <button class="btn danger" id="btnFail" disabled>❌ Falló</button>
+      <button class="btn warn" id="btnUndo" disabled>⟲ Equivocado</button>
+    </div>
+  </div>
+
+  <script>
+  // ===== Utilidades y estado =====
+  const $ = (id)=>document.getElementById(id);
+
+  const state = {
+    teams:[{name:'Jaguar A', players:[]},{name:'Jaguar B', players:[]}],
+    wordsPerPlayer:3,
+    timer:60,
+    bowl:[],                 // índices disponibles
+    words:[],                // {text, by, used:false}
+    currentIdx:null,         // palabra en pantalla
+    turn:{team:0, playerIdx:[0,0], running:false, remaining:0, interval:null, id:0},
+    score:[0,0],
+    history:[],
+    round:1,
+    totalRounds:3,
+    lastGuess:null,          // {idx, team, player, turnId}
+    guessedByPlayer:{}       // {playerName: count}
+  };
+
+  function save(){ try{ localStorage.setItem('papelito', JSON.stringify(state)); }catch(e){} }
+  function load(){ try{ const s = JSON.parse(localStorage.getItem('papelito')); if(s) Object.assign(state,s); }catch(e){} }
+
+  function refreshSetup(){
+    $('labelTeamA').textContent = state.teams[0].name;
+    $('labelTeamB').textContent = state.teams[1].name;
+    $('teamAName').value = state.teams[0].name;
+    $('teamBName').value = state.teams[1].name;
+    $('turnSeconds').value = state.timer;
+    $('paperPerPlayer').value = state.wordsPerPlayer;
+    $('listA').innerHTML = state.teams[0].players.map(p=>`<span class="chip">${p}</span>`).join('') || '<span class="muted">Sin jugadores</span>';
+    $('listB').innerHTML = state.teams[1].players.map(p=>`<span class="chip">${p}</span>`).join('') || '<span class="muted">Sin jugadores</span>';
+    save();
+  }
+
+  function show(view){ for(const id of ['viewSetup','viewWords','viewGame','viewSummary']) $(id).classList.add('hidden'); $(view).classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
+  function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]] } return arr }
+
+  // ===== Sugerencias únicas, sin espacios =====
+  const SUGGESTIONS = (()=> {
+    const words = [
+      "Perro","Gato","Lobo","Tigre","León","Zorro","Vaca","Toro","Caballo","Burro","Mono","Panda","Koala","Cebra","Camello","Delfín","Ballena","Tiburón","Pulpo","Cangrejo","Lagarto","Serpiente","Águila","Búho","Paloma","Gorila","Murciélago","Pingüino","Foca","Mapache","Ratón","Conejo","Cocodrilo",
+      "Avión","Barco","Bicicleta","Moto","Auto","Camión","Tren","Cohete","Submarino","Helicóptero","Patinete","Trineo",
+      "Chocolate","Fresa","Manzana","Banana","Uva","Melón","Sandía","Durazno","Piña","Coco","Mango","Tomate","Lechuga","Zanahoria","Papa","Cebolla","Ajo","Queso","Pan","Arepa","Taco","Empanada","Sushi","Paella","Asado","Churro",
+      "Escuela","Hospital","Iglesia","Museo","Teatro","Cine","Parque","Playa","Montaña","Bosque","Desierto","Ciudad","Pueblo","Mercado","Estadio",
+      "Robot","Teléfono","Computadora","Tablet","Teclado","Ratón","Pantalla","Impresora","Altavoz","Auricular","Cámara","Micrófono","Dron","Satélite",
+      "Fútbol","Tenis","Básquet","Vóley","Golf","Boxeo","Ciclismo","Natación","Atletismo","Esgrima","Judo","Karate","Yoga","Pesas",
+      "Amistad","Familia","Fiesta","Trabajo","Escoba","Silla","Mesa","Puerta","Ventana","Techo","Pared","Piso","Cama","Ducha","Cuchillo","Tenedor","Cuchara","Plato","Vaso","Taza","Botella",
+      "Reloj","Collar","Gafas","Sombrero","Zapato","Camisa","Pantalón","Chaqueta","Abrigo","Guante","Bufanda","Gorra","Vestido","Falda",
+      "Pintura","Música","Danza","Teclado","Guitarra","Batería","Trompeta","Violín","Piano","Tambor","Radio",
+      "Internet","Wifi","Nube","Correo","Código","Virus","Clave","Saldo","Banco","Tarjeta","Moneda","Billete","Impuesto","Contrato",
+      "Sol","Luna","Estrella","Planeta","Cometa","Galaxia","Asteroide","Niebla","Tormenta","Relámpago","Trueno","Arcoiris","Huracán","Tornado","Terremoto",
+      "Doctor","Ingeniero","Abogado","Profesor","Carpintero","Panadero","Cocinero","Cantante","Actor","Piloto","Bombero","Policía","Jardinero","Mecánico","Pintor",
+      "Netflix","YouTube","Instagram","WhatsApp","Telegram","TikTok","Wikipedia","Google","Spotify",
+      "Messi","Ronaldo","Neymar","Mbappe","Maradona","Pelé","Jordan","Federer","Nadal","Serena","Bolt",
+      "Egipto","México","España","Argentina","Chile","Perú","Brasil","Italia","Francia","Japón","China","India","Canadá","Alemania","Suecia","Noruega","Colombia","Uruguay","Paraguay","Bolivia","Venezuela","Ecuador","Panamá","Cuba","Haití",
+      "Pirámide","Castillo","Puente","Túnel","Faro","Torre","Catedral","Estatua","Fuente","Muralla",
+      "Bruja","Fantasma","Dragón","Héroe","Villano","Ninja","Pirata","Vikingo","Mago","Robot",
+      "Café","Mate","Té","Jugo","Refresco","Agua","Cerveza","Vino","Leche","Cacao","Helado",
+      "Clavo","Martillo","Serrucho","Taladro","Llave","Tornillo","Tuerca","Regla","Tijera","Pegamento",
+      "Papel","Lápiz","Lapicera","Cuaderno","Libro","Carpeta","Mochila","Borrador","Tintas",
+      "Navidad","Pascua","Carnaval","Cumpleaños","Aniversario","Boda","Picnic","Viaje","Reunión",
+      "Amuleto","Tesoro","Mapa","Boleto","Pasaporte","Visa","Peaje","Peinado","Perfume","Maquillaje"
+    ];
+    // filtra compuestas (sin espacios) y normaliza a set
+    return Array.from(new Set(words.filter(w=>!/\s/.test(w))));
+  })();
+
+  // ===== Construcción de inputs (password + ojo) =====
+  function buildWordInputs(){
+    const c = $('wordsContainer'); c.innerHTML = '';
+    const n = state.wordsPerPlayer;
+    const allPlayers = [
+      ...state.teams[0].players.map(p=>({p,team:0})),
+      ...state.teams[1].players.map(p=>({p,team:1}))
+    ];
+    if(allPlayers.length===0){ c.innerHTML = '<div class="muted">Añade jugadores primero.</div>'; return; }
+
+    allPlayers.forEach(({p,team},idx)=>{
+      const box = document.createElement('div'); box.className = 'card';
+      box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">
+        <div><b>${p}</b> <span class="pill">${team===0?state.teams[0].name:state.teams[1].name}</span></div>
+        <span class="muted">${n} palabras</span>
+      </div>`;
+      const area = document.createElement('div'); area.className = 'grid';
+      for(let i=0;i<n;i++){
+        const wrap = document.createElement('div'); wrap.className='pw-wrap';
+        const input = document.createElement('input'); input.placeholder = `Palabra ${i+1}`; input.autocomplete='off'; input.type='password'; input.maxLength=40;
+        const btn = document.createElement('button'); btn.type='button'; btn.className='btn ghost toggle-eye'; btn.textContent='👁️';
+        btn.addEventListener('mousedown',()=>{ input.type='text'; });
+        btn.addEventListener('touchstart',()=>{ input.type='text'; },{passive:true});
+        const hide=()=>{ input.type='password'; };
+        ['mouseup','mouseleave','touchend','touchcancel','blur'].forEach(evt=>btn.addEventListener(evt,hide));
+        wrap.appendChild(input); wrap.appendChild(btn); area.appendChild(wrap);
+      }
+      box.appendChild(area); c.appendChild(box);
+    });
+
+    $('wordsHint').textContent = 'Tip: usa palabras de una sola palabra (sin espacios).';
+  }
+
+  function prepareBowl(){
+    state.bowl = [];
+    state.words.forEach((w,i)=>{ if(!w.used) state.bowl.push(i); });
+    shuffle(state.bowl);
+    state.turn.remaining = state.bowl.length;
+    $('remaining').textContent = state.turn.remaining;
+  }
+
+  function currentPlayerName(){
+    const t = state.turn.team;
+    const teamLen = state.teams[t].players.length || 1;
+    const idx = state.turn.playerIdx[t] % teamLen;
+    return state.teams[t].players[idx] || '—';
+  }
+  function nextTeamAndPlayer(){
+    const t = state.turn.team;
+    state.turn.playerIdx[t] = (state.turn.playerIdx[t] + 1) % Math.max(1,state.teams[t].players.length);
+    state.turn.team = 1 - state.turn.team;
+  }
+
+  function updateGameHeader(){
+    $('turnTeam').textContent = state.turn.team===0? state.teams[0].name : state.teams[1].name;
+    $('turnPlayer').textContent = currentPlayerName();
+    $('scoreA').textContent = state.score[0];
+    $('scoreB').textContent = state.score[1];
+    $('round').textContent = state.round;
+  }
+
+  function drawWord(){
+    if(state.bowl.length===0) return null;
+    const idx = state.bowl.pop();
+    state.turn.remaining = state.bowl.length;
+    $('remaining').textContent = state.turn.remaining;
+    state.currentIdx = idx;
+    return idx;
+  }
+
+  function toggleControls(running){
+    $('btnStartTurn').disabled = running;
+    $('btnGuessed').disabled = !running;
+    $('btnFail').disabled = !running;
+    $('btnUndo').disabled = !running;
+  }
+
+  function endTurn(reason, returnCurrent){
+    clearInterval(state.turn.interval); state.turn.running=false;
+    if(returnCurrent && state.currentIdx!=null){
+      state.bowl.unshift(state.currentIdx); // devuelve palabra actual
+      state.currentIdx=null;
+      state.turn.remaining = state.bowl.length;
+      $('remaining').textContent = state.turn.remaining;
+    }
+    toggleControls(false);
+    $('currentWord').textContent = reason || 'Turno finalizado';
+    nextTeamAndPlayer();
+    updateGameHeader();
+    save();
+    if(state.bowl.length===0){ finishRoundOrGame(); }
+  }
+
+  function finishRoundOrGame(){
+    if(state.round < state.totalRounds){
+      state.round += 1;
+      state.words.forEach(w=>{ w.used=false; });
+      prepareBowl(); save();
+      alert(`¡Ronda ${state.round} lista! Continúa con los mismos papelitos.`);
+      $('timer').textContent = state.timer; $('currentWord').textContent='Pulsa “Iniciar”';
+      updateGameHeader(); show('viewGame');
+    } else {
+      $('sumTeamA').textContent = state.teams[0].name;
+      $('sumTeamB').textContent = state.teams[1].name;
+      $('sumScoreA').textContent = state.score[0];
+      $('sumScoreB').textContent = state.score[1];
+      // Estadísticas por jugador (máximo y mínimo)
+      const gbp = state.guessedByPlayer || {};
+      const players = Object.keys(gbp);
+      let extra = '';
+      if(players.length){
+        let max = -Infinity, min = Infinity, tops=[], lows=[];
+        players.forEach(p=>{
+          const v = gbp[p]||0;
+          if(v>max){max=v; tops=[p];} else if(v===max){tops.push(p);}
+          if(v<min){min=v; lows=[p];} else if(v===min){lows.push(p);}
+        });
+        const fmt = arr => arr.join(', ');
+        extra = `<div><b>Jugador(es) que más adivinó:</b> ${fmt(tops)} (${max})</div>
+                 <div><b>Jugador(es) que menos adivinó:</b> ${fmt(lows)} (${min})</div>`;
+      } else {
+        extra = '<div>No hay estadísticas por jugador.</div>';
+      }
+      $('summaryExtra').innerHTML = extra;
+      $('history').innerHTML = '<b>Historial:</b><br>'+ (state.history.length? state.history.map(h=>`• ${h}`).join('<br>'):'—');
+      show('viewSummary'); save();
+    }
+  }
+
+  // ===== Wake Lock & feedback =====
+  let wakeLock;
+  async function lockScreen(){ try{ if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } }catch(e){} }
+  function buzz(ms=60){ if(navigator.vibrate) navigator.vibrate(ms); }
+
+  // ===== Inicialización =====
+  load(); refreshSetup();
+
+  // Config handlers
+  $('teamAName').addEventListener('input', e=>{ state.teams[0].name=e.target.value; refreshSetup();});
+  $('teamBName').addEventListener('input', e=>{ state.teams[1].name=e.target.value; refreshSetup();});
+  $('turnSeconds').addEventListener('input', e=>{ state.timer= Math.max(10,Number(e.target.value||60)); save();});
+  $('paperPerPlayer').addEventListener('input', e=>{ state.wordsPerPlayer= Math.max(1,Number(e.target.value||3)); save();});
+
+  $('btnAddPlayer').addEventListener('click', ()=>{
+    const name = $('playerName').value.trim(); if(!name) return;
+    const team = Number($('playerTeam').value);
+    state.teams[team].players.push(name);
+    $('playerName').value=''; refreshSetup();
+  });
+
+  $('toWords').addEventListener('click', ()=>{
+    if(state.teams[0].players.length===0 || state.teams[1].players.length===0){ alert('Agrega al menos un jugador en cada equipo.'); return; }
+    show('viewWords'); buildWordInputs();
+  });
+
+  // Sugerir sin repetir ni usar compuestas
+  $('btnShuffleSuggest').addEventListener('click', ()=>{
+    const inputs = Array.from(document.querySelectorAll('#wordsContainer input'));
+    const existing = new Set(inputs.map(i=>i.value.trim()).filter(Boolean).map(v=>v.toLowerCase()));
+    const pool = SUGGESTIONS.filter(w=>!existing.has(w.toLowerCase()));
+    shuffle(pool);
+    for(const inp of inputs){
+      if(!inp.value){
+        // busca siguiente no repetida
+        let w;
+        while(pool.length && (!w || existing.has(w.toLowerCase()))){
+          w = pool.pop();
+        }
+        if(!w) break;
+        inp.value = w;
+        existing.add(w.toLowerCase());
+      }
+    }
+  });
+
+  $('toGame').addEventListener('click', ()=>{
+    state.words = []; state.round = 1; state.guessedByPlayer = {};
+    const n = state.wordsPerPlayer;
+    const allPlayers = [...state.teams[0].players.map(p=>({p,team:0})), ...state.teams[1].players.map(p=>({p,team:1}))];
+    const boxes = document.querySelectorAll('#wordsContainer .card'); let ok=true;
+    boxes.forEach((box,i)=>{
+      const player = allPlayers[i]; const inputs = box.querySelectorAll('input');
+      inputs.forEach(inp=>{
+        const text = inp.value.trim();
+        if(text && !/\s/.test(text)){ // sin espacios
+          state.words.push({text, by:player.p, used:false});
+        } else if(text){ // tenía espacio
+          ok=false;
+        } else {
+          ok=false;
+        }
+      });
+    });
+    if(!ok && !confirm('Hay palabras vacías o compuestas. ¿Continuar igualmente?')) return;
+
+    state.bowl = []; state.words.forEach((w,i)=>state.bowl.push(i)); shuffle(state.bowl);
+    state.turn = {team:0, playerIdx:[0,0], running:false, remaining:state.bowl.length, interval:null, id:0};
+    state.score=[0,0]; state.history=[]; state.currentIdx=null; state.lastGuess=null;
+    $('remaining').textContent = state.bowl.length; updateGameHeader(); $('currentWord').textContent = 'Pulsa “Iniciar”'; $('timer').textContent = state.timer;
+    show('viewGame'); save();
+  });
+
+  // Turno
+  $('btnStartTurn').addEventListener('click', async ()=>{
+    if(state.bowl.length===0){ finishRoundOrGame(); return; }
+    state.turn.id++; // nuevo turno
+    toggleControls(true); buzz(40); await lockScreen();
+    let remaining = state.timer; $('timer').textContent = remaining;
+    const idx = drawWord(); const w = state.words[idx];
+    $('currentWord').textContent = w.text.toUpperCase();
+    state.turn.running=true;
+    state.turn.interval = setInterval(()=>{
+      remaining--; $('timer').textContent = remaining;
+      if(remaining<=0){ endTurn('⏱️ Tiempo agotado', true); } // devuelve palabra actual
+    },1000);
+  });
+
+  // Adivinada
+  function currentPlayerName(){ const t = state.turn.team; const teamLen = state.teams[t].players.length || 1; const idx = state.turn.playerIdx[t] % teamLen; return state.teams[t].players[idx] || '—'; }
+  $('btnGuessed').addEventListener('click', ()=>{
+    const idx = state.currentIdx; if(idx==null) return;
+    const t = state.turn.team;
+    state.score[t]++;
+    state.words[idx].used = true;
+    const player = currentPlayerName();
+    state.history.push(`${state.teams[t].name} +1: “${state.words[idx].text}” por ${player}`);
+    state.guessedByPlayer[player] = (state.guessedByPlayer[player]||0) + 1;
+    state.lastGuess = {idx, team:t, player, turnId: state.turn.id};
+    state.currentIdx=null; save(); buzz(22);
+    if(state.bowl.length===0){ endTurn('✅ Último papelito adivinado'); return; }
+    const next = drawWord(); const w = state.words[next]; $('currentWord').textContent = w.text.toUpperCase();
+  });
+
+  // Falló (devuelve palabra actual)
+  $('btnFail').addEventListener('click', ()=>{
+    if(state.currentIdx!=null){ state.bowl.unshift(state.currentIdx); state.currentIdx=null; }
+    buzz(80); endTurn('❌ Fallo — cambia equipo');
+  });
+
+  // Equivocado: deshacer último acierto del turno actual y finalizar turno
+  $('btnUndo').addEventListener('click', ()=>{
+    const lg = state.lastGuess;
+    if(!lg || lg.turnId !== state.turn.id){
+      alert('No hay un acierto de este turno para corregir.');
+      return;
+    }
+    // revertir marcador y palabra
+    state.score[lg.team] = Math.max(0, state.score[lg.team]-1);
+    const w = state.words[lg.idx];
+    if(w){ w.used = false; state.bowl.unshift(lg.idx); }
+    // revertir contador por jugador
+    if(lg.player){ state.guessedByPlayer[lg.player] = Math.max(0,(state.guessedByPlayer[lg.player]||0)-1); }
+    state.history.push(`⚠️ Corrección: se anuló “${w?.text||'palabra'}” del equipo ${state.teams[lg.team].name}`);
+    state.lastGuess = null;
+    // y finalizamos el turno devolviendo además la palabra actual
+    endTurn('⟲ Corrección aplicada — turno finalizado', true);
+  });
+
+  // Reset y export
+  $('btnReset').addEventListener('click', ()=>{ if(confirm('Borrar progreso y reiniciar todo?')){ localStorage.removeItem('papelito'); location.reload(); } });
+  $('btnExport').addEventListener('click', ()=>{
+    const lines = [
+      `Papelito — Resultado`,
+      `Equipos: ${state.teams[0].name} (${state.score[0]}) vs ${state.teams[1].name} (${state.score[1]})`,
+      `Palabras totales: ${state.words.length}`,
+      `Rondas: ${state.totalRounds}`,
+      '', 'Historial:', ...state.history
+    ];
+    const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href=url; a.download='papelito_resultado.txt'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  $('btnPlayAgain').addEventListener('click', ()=>{
+    state.words.forEach(w=>w.used=false); state.round=1; prepareBowl(); state.score=[0,0]; state.history=[]; state.guessedByPlayer={};
+    $('timer').textContent = state.timer; $('currentWord').textContent='Pulsa “Iniciar”'; updateGameHeader(); show('viewGame'); save();
+  });
+  $('btnNewGame').addEventListener('click', ()=>{ show('viewSetup'); });
+
+  // Reanudar si hay partida guardada
+  if(state.words && state.words.length>0 && state.bowl && (state.bowl.length>0 || state.words.some(w=>w.used))){
+    if(confirm('Se encontró una partida guardada. ¿Reanudarla?')){
+      $('remaining').textContent = state.bowl.length; $('timer').textContent = state.timer; updateGameHeader(); show('viewGame');
+    }
+  }
+
+  // ===== PWA de un solo archivo =====
+  (function attachManifest(){
+    const onePx = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAucB9R7w1d8AAAAASUVORK5CYII=";
+    const manifest = {
+      name:"Papelito", short_name:"Papelito", start_url:"./",
+      display:"standalone", background_color:"#0f172a", theme_color:"#0f172a",
+      icons:[
+        {src:"data:image/png;base64,"+onePx, sizes:"192x192", type:"image/png"},
+        {src:"data:image/png;base64,"+onePx, sizes:"512x512", type:"image/png"}
+      ]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+  })();
+
+  let deferredPrompt; const installBtn = $('btnInstall');
+  window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; installBtn.style.display='inline-flex'; });
+  installBtn.addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; installBtn.style.display='none'; });
+
+  (function registerSW(){
+    if(!('serviceWorker' in navigator)) return;
+    const swCode = `
+      const CACHE='papelito-v4';
+      const APP_SHELL_URL='app-shell';
+      self.addEventListener('install',e=>{ self.skipWaiting(); });
+      self.addEventListener('activate',e=>{ e.waitUntil(self.clients.claim()); });
+      self.addEventListener('message', async (e)=>{
+        if(!e.data) return;
+        if(e.data.type==='CACHE_APP' && e.data.html){
+          const cache = await caches.open(CACHE);
+          await cache.put(APP_SHELL_URL,new Response(e.data.html,{headers:{'Content-Type':'text/html; charset=UTF-8'}}));
+        }
+      });
+      self.addEventListener('fetch',e=>{
+        const req = e.request;
+        if(req.mode==='navigate'){
+          e.respondWith((async()=>{
+            try{ return await fetch(req); }
+            catch{
+              const cache = await caches.open(CACHE);
+              const cached = await cache.match(APP_SHELL_URL);
+              if(cached) return cached;
+              return new Response('<!doctype html><body style="font-family:system-ui;background:#0f172a;color:#e5e7eb;display:grid;place-items:center;height:100vh;text-align:center"><div><h1>Sin conexión</h1><p>Abre la app online al menos una vez para usarla offline.</p></div></body>',{headers:{'Content-Type':'text/html'}});
+            }
+          })());
+        }
+      });
+    `;
+    const blob = new Blob([swCode], {type:'text/javascript'});
+    const swUrl = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swUrl).then(()=>{
+      setTimeout(async ()=>{
+        if(navigator.serviceWorker.controller){
+          const html = document.documentElement.outerHTML;
+          navigator.serviceWorker.controller.postMessage({type:'CACHE_APP', html});
+        }
+      }, 800);
+    }).catch(()=>{});
+  })();
+  </script>
+</body>
+</html>
